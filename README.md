@@ -11,7 +11,7 @@ would emit). **No face recognition.**
     python3 -m event_rebuilder data/sample -q "what happened before the toast" --json
     python3 -m event_rebuilder data/sample --export-web apps/web/timeline.json   # refresh UI data
     python3 -m http.server 8791 -d apps/web                      # then open http://127.0.0.1:8791
-    python3 -m unittest discover -s tests -t .                   # 22 tests
+    python3 -m unittest discover -s tests -t .                   # 31 tests
 
 ## Web explorer (apps/web)
 Static, no build, no dependencies. Synced/as-recorded toggle animates each clip by
@@ -25,6 +25,15 @@ citations; unplaced clips sit in a tray with the reason; the query box answers
   offset; a link needs >= 2 distinct matched events within 0.25s and must beat
   any competing offset (repeating claps => ambiguous => no link). Offsets chain
   from the best-connected clip (A > B > E in the sample).
+- **Clock drift**: tree offsets seed a joint least-squares fit over *all* links
+  (cycles included): each clip gets `global = offset + (1+drift)*local`, solved
+  from every matched sound event with Huber reweighting and a weak 500 ppm prior
+  so short/ill-posed clips stay at ~0 drift. Matching is re-run against the fitted
+  clocks, so late events of a drifting clip are recovered. A link that contradicts
+  the rest of a cycle is dropped (weakest evidence first, never a bridge) and
+  reported `used: false`. Timeline, queries and the web export use the corrected
+  times; `drift`, `obs`, `rms` are exported per clip (web UI still draws a pure
+  shift). `fit_drift=False` / `joint_fit=False` restore offset-only behaviour.
 - **Unplaced, not guessed**: clips with no trusted link (or in a disconnected
   group) are listed with a reason and kept out of the timeline and answers.
   Wall-clock `recorded_at` is never used for placement.

@@ -13,6 +13,10 @@
    "duration": 200.0,
    "placed": true,
    "offset": 0.0,
+   "drift": 0.0,
+   "drift_ppm": 0.0,
+   "obs": 4,
+   "rms": 0.0,
    "hops": 0,
    "min_score": 4,
    "via": [
@@ -75,6 +79,10 @@
    "duration": 120.0,
    "placed": true,
    "offset": 90.0,
+   "drift": 0.0,
+   "drift_ppm": 0.0,
+   "obs": 4,
+   "rms": 0.0,
    "hops": 1,
    "min_score": 2,
    "via": [
@@ -128,6 +136,10 @@
    "duration": 150.0,
    "placed": true,
    "offset": 20.0,
+   "drift": 0.0,
+   "drift_ppm": 0.0,
+   "obs": 2,
+   "rms": 0.0,
    "hops": 1,
    "min_score": 2,
    "via": [
@@ -169,6 +181,10 @@
    "duration": 60.0,
    "placed": false,
    "offset": null,
+   "drift": 0.0,
+   "drift_ppm": 0.0,
+   "obs": 0,
+   "rms": 0.0,
    "hops": 0,
    "min_score": 0,
    "via": [],
@@ -195,6 +211,10 @@
    "duration": 40.0,
    "placed": true,
    "offset": 140.0,
+   "drift": 0.0,
+   "drift_ppm": 0.0,
+   "obs": 2,
+   "rms": 0.0,
    "hops": 2,
    "min_score": 2,
    "via": [
@@ -229,21 +249,30 @@
    "b": "B",
    "d": 90.0,
    "score": 2,
-   "residual": 0.0
+   "residual": 0.0,
+   "obs": 2,
+   "rms": 0.0,
+   "used": true
   },
   {
    "a": "A",
    "b": "C",
    "d": 20.0,
    "score": 2,
-   "residual": 0.0
+   "residual": 0.0,
+   "obs": 2,
+   "rms": 0.0,
+   "used": true
   },
   {
    "a": "B",
    "b": "E",
    "d": 50.0,
    "score": 2,
-   "residual": 0.0
+   "residual": 0.0,
+   "obs": 2,
+   "rms": 0.0,
+   "used": true
   }
  ],
  "entries": [

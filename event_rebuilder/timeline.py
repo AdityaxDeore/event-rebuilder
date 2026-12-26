@@ -40,8 +40,8 @@ def overlaps(a, b):
     return a.start - SLACK < b.end and b.start - SLACK < a.end
 
 
-def build_timeline(clips, tol=0.25, min_matches=2):
-    placements, links = place_clips(clips, tol, min_matches)
+def build_timeline(clips, tol=0.25, min_matches=2, fit_drift=True):
+    placements, links = place_clips(clips, tol, min_matches, fit_drift)
     entries, unplaced = [], []
     for c in clips:
         p = placements[c.clip_id]
@@ -49,8 +49,8 @@ def build_timeline(clips, tol=0.25, min_matches=2):
             unplaced.append((c.clip_id, p.reason, [s.text for s in c.segments]))
             continue
         for s in c.segments:
-            entries.append(Entry(c.clip_id, s.start, s.end, s.start + p.offset,
-                                 s.end + p.offset, s.text, dict(s.claims)))
+            entries.append(Entry(c.clip_id, s.start, s.end, p.to_global(s.start),
+                                 p.to_global(s.end), s.text, dict(s.claims)))
     entries.sort(key=lambda e: (e.start, e.clip_id))
 
     conflicts, corro = [], []

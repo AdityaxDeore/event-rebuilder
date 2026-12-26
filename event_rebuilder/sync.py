@@ -2,6 +2,8 @@
 from collections import deque
 from dataclasses import dataclass, field
 
+from .clockfit import refine
+
 
 @dataclass
 class Link:
@@ -10,6 +12,9 @@ class Link:
     d: float       # t_a = t_b + d
     score: int     # distinct matched events
     residual: float
+    obs: int = 0          # matched event pairs in the final joint fit
+    rms: float = 0.0      # rms global-time disagreement of those pairs (s)
+    used: bool = True     # False = pruned as inconsistent with a link cycle
 
 
 @dataclass
@@ -20,10 +25,18 @@ class Placement:
     min_score: int = 0
     via: list = field(default_factory=list)
     reason: str = ""              # set when unplaced
+    drift: float = 0.0            # clock rate error: global = offset + (1+drift)*local
+    obs: int = 0                  # matched event pairs behind the fit
+    rms: float = 0.0              # rms residual of those pairs (s)
+    fitted: bool = False          # joint offset+drift fit applied (else tree offsets)
 
     @property
     def placed(self):
         return self.offset is not None
+
+    def to_global(self, t):
+        """Corrected global time for clip-local time t."""
+        return self.offset + (1.0 + self.drift) * t
 
 
 def estimate_link(a, b, tol=0.25, min_matches=2):
@@ -55,8 +68,12 @@ def estimate_link(a, b, tol=0.25, min_matches=2):
     return Link(a.clip_id, b.clip_id, d, n, res)
 
 
-def place_clips(clips, tol=0.25, min_matches=2):
-    """Return ({clip_id: Placement}, [Link]). Root = best-connected clip."""
+def place_clips(clips, tol=0.25, min_matches=2, fit_drift=True, joint_fit=True):
+    """Return ({clip_id: Placement}, [Link]). Root = best-connected clip.
+
+    Tree offsets seed a joint least-squares fit (offset + drift per clip) over
+    every link, cycles included; joint_fit=False keeps the tree offsets.
+    """
     links = []
     for i, a in enumerate(clips):
         for b in clips[i + 1:]:
@@ -110,6 +127,8 @@ def place_clips(clips, tol=0.25, min_matches=2):
             out[y].min_score = (k.score if x == root
                                 else min(out[x].min_score, k.score))
             q.append(y)
+    if joint_fit:
+        refine(clips, out, links, root, tol, fit_drift)
     for cid, p in out.items():
         if not p.placed:
             p.reason = ("no trusted sound-event link to any other clip"

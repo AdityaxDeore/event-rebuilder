@@ -12,7 +12,8 @@ def render_timeline(tl):
     L = ["== PLACEMENT =="]
     for cid, p in sorted(tl.placements.items()):
         if p.placed:
-            L.append(f"  {cid}: offset {p.offset:+.2f}s, {p.hops} hop(s), "
+            dr = f", drift {p.drift * 1e6:+.0f} ppm" if p.drift else ""
+            L.append(f"  {cid}: offset {p.offset:+.2f}s{dr}, {p.hops} hop(s), "
                      f"min matched events {p.min_score}, via {' > '.join(p.via)}")
         else:
             L.append(f"  {cid}: UNPLACED - {p.reason}")
