@@ -40,8 +40,8 @@ def overlaps(a, b):
     return a.start - SLACK < b.end and b.start - SLACK < a.end
 
 
-def build_timeline(clips, tol=0.25, min_matches=2, fit_drift=True):
-    placements, links = place_clips(clips, tol, min_matches, fit_drift)
+def build_timeline(clips, tol=0.25, min_matches=2, fit_drift=True, audio=None):
+    placements, links = place_clips(clips, tol, min_matches, fit_drift, audio=audio)
     entries, unplaced = [], []
     for c in clips:
         p = placements[c.clip_id]

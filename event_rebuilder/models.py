@@ -22,5 +22,6 @@ class Clip:
     device: str
     duration: float
     recorded_at: str = ""
+    audio_path: str = ""          # optional WAV; used only when place_clips(audio=...)
     sound_events: list = field(default_factory=list)
     segments: list = field(default_factory=list)

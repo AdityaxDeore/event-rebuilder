@@ -14,7 +14,8 @@ def render_timeline(tl):
         if p.placed:
             dr = f", drift {p.drift * 1e6:+.0f} ppm" if p.drift else ""
             L.append(f"  {cid}: offset {p.offset:+.2f}s{dr}, {p.hops} hop(s), "
-                     f"min matched events {p.min_score}, via {' > '.join(p.via)}")
+                     f"min matched events {p.min_score}, via {' > '.join(p.via)}"
+                     + (f" [{', '.join(p.link_sources)}]" if "audio" in p.link_sources else ""))
         else:
             L.append(f"  {cid}: UNPLACED - {p.reason}")
     L.append("== TIMELINE ==")

@@ -67,14 +67,20 @@ a saved file use the stored fitted times; the engine is not re-run.
 segments[{start,end,text,claims{}}]` — times are clip-local seconds. See
 `data/sample/` and `docs/PLAN.md`.
 
-## Audio fingerprint (`event_rebuilder/audio.py`, not wired into placement yet)
+## Audio fingerprint (`event_rebuilder/audio.py`; opt-in second link source)
 `Fingerprinter` protocol (`fingerprint(path, clip) -> Fingerprint`); `WavFingerprinter` is the
 stdlib reference: PCM WAV (8/16/24/32-bit, any channels mixed to mono, <= 180 s) -> decimate
 toward 8 kHz -> 512-pt STFT -> spectral-flux onsets + Shazam-style peak-pair hashes.
 `match(a, b)` votes an offset `d` (`t_a = t_b + d`, same as `Link`), returning `AudioMatch`
 (votes, runner-up, onset agreement, +-precision) or `None` when weak/ambiguous.
 `to_sound_events` turns onsets into `onset:<band>` events for the label-based sync, which
-still refuses uniform/repeating ones. CLI: `python3 -m event_rebuilder.audio A.wav B.wav`.
+still refuses uniform/repeating ones. Wiring: `place_clips(clips, audio=WavFingerprinter())` (also
+`build_timeline(..., audio=)`) gives pairs with no trusted sound-event link a second chance from
+`Clip.audio_path` (ingest key `audio_path`). Event links always win for a pair. Provenance:
+`Link.source` (`events`/`audio`, plus `votes`, `precision`) and `Placement.link_sources` per hop
+(shown in CLI + web JSON). An audio link enters the joint fit as one pseudo-observation, so it
+fixes offset only (no drift evidence). Unreadable/missing audio is skipped. Off by default; the
+CLI does not enable it yet. CLI of the matcher alone: `python3 -m event_rebuilder.audio A.wav B.wav`.
 Honest limits:
 - Validated **only on synthetic tone bursts** (`tests/test_audio.py`), never on real phone audio.
   Reverb, wind, AGC, codecs, music beds, speech-only clips, or one phone far from the source

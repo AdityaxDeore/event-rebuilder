@@ -23,7 +23,7 @@ def export_web(clips, min_matches=2, limit=5):
             "id": c.clip_id, "filename": c.filename, "device": c.device,
             "duration": c.duration, "placed": p.placed, "offset": p.offset,
             "drift": p.drift, "drift_ppm": round(p.drift * 1e6, 1), "obs": p.obs,
-            "rms": p.rms, "hops": p.hops, "min_score": p.min_score, "via": p.via, "reason": p.reason,
+            "rms": p.rms, "hops": p.hops, "min_score": p.min_score, "via": p.via, "link_sources": p.link_sources, "reason": p.reason,
             "sound_events": [{"t": s.t, "label": s.label} for s in c.sound_events],
             "segments": [{"start": s.start, "end": s.end, "text": s.text,
                           "claims": s.claims} for s in c.segments],

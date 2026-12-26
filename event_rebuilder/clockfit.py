@@ -147,8 +147,13 @@ def refine(clips, out, links, root, tol=0.25, fit_drift=True, max_iter=8):
     live = [k for k in links if k.a in ids and k.b in ids]
     pairs = {}
     for k in live:
-        pairs[id(k)] = match_events(byid[k.a], byid[k.b], lambda t: t,
-                                    lambda t, d=k.d: t + d, tol)
+        if k.source == "audio":
+            # one pseudo-observation at a shared instant (t_a - t_b = d, both >= 0):
+            # pins the offset without inventing event-level evidence or drift info
+            pairs[id(k)] = [(max(k.d, 0.0), max(-k.d, 0.0))]
+        else:
+            pairs[id(k)] = match_events(byid[k.a], byid[k.b], lambda t: t,
+                                        lambda t, d=k.d: t + d, tol)
     # drop links whose own matches vanished
     live = [k for k in live if pairs[id(k)]]
     for k in live:
@@ -185,6 +190,8 @@ def refine(clips, out, links, root, tol=0.25, fit_drift=True, max_iter=8):
     for _ in range(max_iter):
         new = {}
         for k in live:
+            if k.source == "audio":
+                continue
             ga, gb = clock(*params[k.a]), clock(*params[k.b])
             m = match_events(byid[k.a], byid[k.b], ga, gb, tol)
             new[id(k)] = m or pairs[id(k)]

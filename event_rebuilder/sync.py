@@ -2,6 +2,7 @@
 from collections import deque
 from dataclasses import dataclass, field
 
+from .audio import AudioError, match
 from .clockfit import refine
 
 
@@ -15,6 +16,9 @@ class Link:
     obs: int = 0          # matched event pairs in the final joint fit
     rms: float = 0.0      # rms global-time disagreement of those pairs (s)
     used: bool = True     # False = pruned as inconsistent with a link cycle
+    source: str = "events"   # provenance: "events" (labelled sound events) or "audio" (fingerprint)
+    votes: int = 0           # audio only: hash votes at the winning offset
+    precision: float = 0.0   # audio only: +- seconds to assume
 
 
 @dataclass
@@ -29,6 +33,7 @@ class Placement:
     obs: int = 0                  # matched event pairs behind the fit
     rms: float = 0.0              # rms residual of those pairs (s)
     fitted: bool = False          # joint offset+drift fit applied (else tree offsets)
+    link_sources: list = field(default_factory=list)   # per hop along via: "events" | "audio"
 
     @property
     def placed(self):
@@ -68,8 +73,38 @@ def estimate_link(a, b, tol=0.25, min_matches=2):
     return Link(a.clip_id, b.clip_id, d, n, res)
 
 
-def place_clips(clips, tol=0.25, min_matches=2, fit_drift=True, joint_fit=True):
+def audio_links(clips, fingerprinter, skip=frozenset()):
+    """Audio-fingerprint Links for clip pairs not in `skip` (set of (a, b) ids).
+
+    Clips without audio_path, or whose audio can't be read, are silently left
+    to the event path. Weak/ambiguous matches yield no link (same rule as events).
+    """
+    fps = {}
+    for c in clips:
+        if c.audio_path:
+            try:
+                fps[c.clip_id] = fingerprinter.fingerprint(c.audio_path, c.clip_id)
+            except (AudioError, OSError):
+                pass
+    out = []
+    for i, a in enumerate(clips):
+        for b in clips[i + 1:]:
+            if (a.clip_id, b.clip_id) in skip or a.clip_id not in fps or b.clip_id not in fps:
+                continue
+            m = match(fps[a.clip_id], fps[b.clip_id])
+            if m:
+                out.append(Link(a.clip_id, b.clip_id, m.d, max(m.onset_support, 1),
+                                m.precision, source="audio", votes=m.votes,
+                                precision=m.precision))
+    return out
+
+
+def place_clips(clips, tol=0.25, min_matches=2, fit_drift=True, joint_fit=True, audio=None):
     """Return ({clip_id: Placement}, [Link]). Root = best-connected clip.
+
+    audio: optional Fingerprinter. Pairs with no trusted sound-event link get a
+    second chance via audio fingerprint match (Link.source == "audio"); event
+    links always win for a pair.
 
     Tree offsets seed a joint least-squares fit (offset + drift per clip) over
     every link, cycles included; joint_fit=False keeps the tree offsets.
@@ -80,6 +115,8 @@ def place_clips(clips, tol=0.25, min_matches=2, fit_drift=True, joint_fit=True):
             k = estimate_link(a, b, tol, min_matches)
             if k:
                 links.append(k)
+    if audio is not None:
+        links += audio_links(clips, audio, {(k.a, k.b) for k in links})
     # G_x = global offset of x (global = local + G). t_a = t_b + d at the same
     # moment => G_b = G_a + d going a->b, and G_a = G_b - d going b->a.
     adj = {c.clip_id: [] for c in clips}
@@ -124,6 +161,7 @@ def place_clips(clips, tol=0.25, min_matches=2, fit_drift=True, joint_fit=True):
             out[y].offset = out[x].offset + d
             out[y].hops = out[x].hops + 1
             out[y].via = out[x].via + [y]
+            out[y].link_sources = out[x].link_sources + [k.source]
             out[y].min_score = (k.score if x == root
                                 else min(out[x].min_score, k.score))
             q.append(y)

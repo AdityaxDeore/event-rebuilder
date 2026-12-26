@@ -25,7 +25,7 @@ def parse_clip(d, source="<clip>"):
     if dur <= 0:
         raise IngestError(f"{source}: duration must be > 0")
     clip = Clip(cid, str(d.get("filename", cid)), str(d.get("device", "")), dur,
-                str(d.get("recorded_at", "")))
+                str(d.get("recorded_at", "")), str(d.get("audio_path", "")))
     for i, e in enumerate(d.get("sound_events", [])):
         t = _num(e.get("t"), f"{source} sound_events[{i}].t")
         if not 0 <= t <= dur or not e.get("label"):

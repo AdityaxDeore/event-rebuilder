@@ -22,6 +22,7 @@
    "via": [
     "A"
    ],
+   "link_sources": [],
    "reason": "",
    "sound_events": [
     {
@@ -89,6 +90,9 @@
     "A",
     "B"
    ],
+   "link_sources": [
+    "events"
+   ],
    "reason": "",
    "sound_events": [
     {
@@ -146,6 +150,9 @@
     "A",
     "C"
    ],
+   "link_sources": [
+    "events"
+   ],
    "reason": "",
    "sound_events": [
     {
@@ -188,6 +195,7 @@
    "hops": 0,
    "min_score": 0,
    "via": [],
+   "link_sources": [],
    "reason": "no trusted sound-event link to any other clip",
    "sound_events": [
     {
@@ -221,6 +229,10 @@
     "A",
     "B",
     "E"
+   ],
+   "link_sources": [
+    "events",
+    "events"
    ],
    "reason": "",
    "sound_events": [
