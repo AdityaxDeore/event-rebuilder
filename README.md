@@ -6,12 +6,38 @@ transcript segments and timestamped sound events (what a fingerprinter/ASR
 would emit). **No face recognition.**
 
 ## Run
+Python 3.10+; Node only for the optional web-parity test. Nothing to install.
+
     python3 -m event_rebuilder data/sample                       # timeline + conflicts + unplaced
     python3 -m event_rebuilder data/sample -q "what happened before the balloon pops"
     python3 -m event_rebuilder data/sample -q "what happened before the toast" --json
     python3 -m event_rebuilder data/sample --export-web apps/web/timeline.json   # refresh UI data
     python3 -m http.server 8791 -d apps/web                      # then open http://127.0.0.1:8791
-    python3 -m unittest discover -s tests -t .                   # 65 tests
+    python3 -m event_rebuilder data/sample --save /tmp/tl.json   # persist the timeline
+    python3 -m event_rebuilder --serve /tmp/tl.json              # HTTP API on 127.0.0.1:8792
+    python3 -m event_rebuilder --load /tmp/tl.json -q "what happened before the toast"
+
+Demo (sample data): clips A, B, C, E chain into one timeline (B +90 s, C +20 s, E +140 s);
+D has no trusted link and is listed as unplaced; A and B disagree on the cake flavour and
+are shown as a conflict, not merged. Then open the web explorer and ask the same question.
+
+## Tests
+    python3 -m unittest discover -s tests -t .                   # 72 tests, ~25 s
+    python3 -m unittest tests.test_core tests.test_clockfit tests.test_server tests.test_web   # ~5 s, skips audio
+
+~21 s of the full run is the audio suites (`tests/test_audio*.py`: pure-Python FFT over
+synthetic WAVs). Skip them while iterating on non-audio code; run everything before a commit.
+`tests/test_web.py` is skipped automatically if `node` is missing.
+
+## Architecture
+    clip JSON ──ingest──> Clip ──sync (sound events; opt-in audio) ──> pairwise Links
+      ──clockfit (joint LSQ offset+drift) ──> Placement per clip ──timeline──> entries + conflicts
+      ──> query (CLI / HTTP) · export/store (web JSON) ──> apps/web (static explorer)
+
+`ingest` loads clips, `sync` votes offsets, `audio` (optional) fingerprints WAVs, `clockfit`
+solves per-clip offset/drift, `timeline` merges segments and finds conflicts, `query` answers,
+`store` saves/validates the document, `server` serves it, `export` writes the web JSON.
+Design notes: `docs/PLAN.md`.
 
 ## Web explorer (apps/web)
 Static, no build, no dependencies. Synced/as-recorded toggle animates each clip by
@@ -96,5 +122,10 @@ Honest limits:
   not calibrated probabilities. Video decode is not done: extract WAVs first.
 
 ## Limits
-One question form; keyword matching, not
-semantic; sound labels are assumed to come from an upstream fingerprinter.
+- Input is per-clip JSON (transcripts, labelled sound events) or, opt-in, WAV audio; no video
+  decode, no ASR, no sound classification here: those labels come from an upstream tool.
+- Only the clock-offset linking can place a clip; one with no trusted link stays unplaced.
+- One question form (`what happened before X`), keyword matching, not semantic.
+- Conflicts are surfaced, never resolved. No face recognition.
+- Audio matching is tested only on synthetic audio (see above); the CLI does not enable it.
+- HTTP API has no auth; keep it on loopback. Web UI draws a pure time shift, not drift.
