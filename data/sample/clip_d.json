@@ -1,0 +1,20 @@
+{
+  "clip_id": "D",
+  "filename": "IMG_0999.mov",
+  "device": "phone-4",
+  "recorded_at": "2026-06-14T16:30:00",
+  "duration": 60,
+  "sound_events": [
+    {
+      "t": 8,
+      "label": "dog_bark"
+    }
+  ],
+  "segments": [
+    {
+      "start": 5,
+      "end": 15,
+      "text": "The dog tries to steal cake in the garden"
+    }
+  ]
+}

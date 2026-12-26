@@ -1,0 +1,51 @@
+{
+  "clip_id": "A",
+  "filename": "IMG_0101.mov",
+  "device": "phone-1",
+  "recorded_at": "2026-06-14T15:02:11",
+  "duration": 200,
+  "sound_events": [
+    {
+      "t": 40,
+      "label": "door_slam"
+    },
+    {
+      "t": 130,
+      "label": "balloon_pop"
+    },
+    {
+      "t": 160,
+      "label": "cheer"
+    }
+  ],
+  "segments": [
+    {
+      "start": 10,
+      "end": 18,
+      "text": "Guests arrive and gather in the living room"
+    },
+    {
+      "start": 42,
+      "end": 48,
+      "text": "Someone slams the door and everyone laughs"
+    },
+    {
+      "start": 98,
+      "end": 106,
+      "text": "Maya blows out the candles on the chocolate cake",
+      "claims": {
+        "cake_flavor": "chocolate"
+      }
+    },
+    {
+      "start": 128,
+      "end": 134,
+      "text": "A balloon pops loudly"
+    },
+    {
+      "start": 158,
+      "end": 165,
+      "text": "Everyone cheers and sings"
+    }
+  ]
+}

@@ -1,0 +1,42 @@
+{
+  "clip_id": "B",
+  "filename": "VID_2231.mp4",
+  "device": "phone-2",
+  "recorded_at": "2026-06-14T15:05:02",
+  "duration": 120,
+  "sound_events": [
+    {
+      "t": 40,
+      "label": "balloon_pop"
+    },
+    {
+      "t": 70,
+      "label": "cheer"
+    },
+    {
+      "t": 55,
+      "label": "glass_clink"
+    },
+    {
+      "t": 62,
+      "label": "toast_bell"
+    }
+  ],
+  "segments": [
+    {
+      "start": 3,
+      "end": 9,
+      "text": "Dad lights the candles"
+    },
+    {
+      "start": 30,
+      "end": 36,
+      "text": "Kids run around with balloons"
+    },
+    {
+      "start": 52,
+      "end": 64,
+      "text": "Dad proposes a toast"
+    }
+  ]
+}

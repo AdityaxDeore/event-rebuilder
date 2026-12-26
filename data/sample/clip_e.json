@@ -1,0 +1,24 @@
+{
+  "clip_id": "E",
+  "filename": "VID_5550.mp4",
+  "device": "phone-5",
+  "recorded_at": "2026-06-14T15:07:30",
+  "duration": 40,
+  "sound_events": [
+    {
+      "t": 5,
+      "label": "glass_clink"
+    },
+    {
+      "t": 12,
+      "label": "toast_bell"
+    }
+  ],
+  "segments": [
+    {
+      "start": 4,
+      "end": 14,
+      "text": "Glasses clink during the toast"
+    }
+  ]
+}
