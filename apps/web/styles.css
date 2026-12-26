@@ -83,9 +83,10 @@ button.cite:hover{border-color:var(--ink)}
 .lbl strong{font-family:var(--mono);font-size:15px;display:flex;align-items:center;gap:8px}
 .dot{width:9px;height:9px;border-radius:3px;background:var(--c);display:inline-block}
 .lbl span{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.drift{font-family:var(--mono);font-size:11px!important;color:var(--flag)!important}
 .off{font-family:var(--mono);color:var(--ink)!important}
 .track{position:relative;flex:none;overflow:hidden}
-.shift{position:absolute;inset:0;transition:transform .8s var(--ease);will-change:transform}
+.shift{position:absolute;inset:0;transform-origin:0 0;transition:transform .8s var(--ease);will-change:transform}
 .ext{position:absolute;top:13px;bottom:13px;border-radius:9px;background:repeating-linear-gradient(135deg,transparent 0 6px,rgba(255,255,255,.025) 6px 7px);border:1px dashed color-mix(in srgb,var(--c) 38%,transparent)}
 .seg-blk{position:absolute;top:20px;height:32px;min-width:6px;border-radius:7px;border:0;border-left:3px solid var(--c);background:color-mix(in srgb,var(--c) 24%,var(--raised));color:var(--ink);padding:0 7px;font-size:12px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:transform .15s,box-shadow .15s,background .15s}
 .seg-blk:hover{background:color-mix(in srgb,var(--c) 38%,var(--raised));transform:translateY(-1px)}

@@ -1,4 +1,4 @@
-import { answer, fmt } from "./query.js";
+import { answer, fmt, rate, toGlobal, toLocal } from "./query.js";
 
 const $ = (s) => document.querySelector(s);
 const h = (tag, attrs = {}, ...kids) => {
@@ -38,7 +38,7 @@ async function boot() {
   data.conflicts.forEach((c, ci) => c.values.forEach((v) => v.entries.forEach((i) => S.conflictOf.set(i, ci))));
   S.placed = data.clips.filter((c) => c.placed);
   S.t0 = Math.floor(Math.min(...S.placed.map((c) => c.offset)));
-  S.t1 = Math.ceil(Math.max(...S.placed.map((c) => c.offset + c.duration)));
+  S.t1 = Math.ceil(Math.max(...S.placed.map((c) => toGlobal(c, c.duration))));
   const firstCf = data.conflicts[0];
   S.t = firstCf ? Math.min(...firstCf.values.flatMap((v) => v.entries.map((i) => data.entries[i].start))) : S.t0;
 
@@ -73,7 +73,9 @@ function fitZoom() {
   if (S.fit) S.px = S.fitPx;
 }
 const X = (t) => (t - S.t0) * S.px;
-const shiftFor = (c) => `translateX(${S.mode === "sync" ? X(c.offset) : 0}px)`;
+const shiftFor = (c) => (S.mode === "sync" ? `translateX(${X(c.offset)}px) scaleX(${rate(c)})` : "translateX(0px)");
+const ppm = (c) => c.drift_ppm ?? (c.drift || 0) * 1e6;
+const driftText = (c) => `${ppm(c) >= 0 ? "+" : "−"}${Math.abs(ppm(c)).toFixed(0)} ppm`;
 
 function ticks() {
   const steps = [1, 2, 5, 10, 15, 30, 60, 120], step = steps.find((s) => s * S.px >= 64) || 120;
@@ -121,6 +123,7 @@ function build() {
     const lbl = h("div", { class: "lbl", style: `--c:${S.color[c.id]}` },
       h("strong", {}, h("i", { class: "dot" }), h("span", { class: "pre" }, "Clip "), c.id),
       h("span", { class: "off" }, c.hops === 0 ? "reference" : `${c.offset >= 0 ? "+" : "−"}${Math.abs(c.offset).toFixed(1)} s`),
+      Math.abs(ppm(c)) >= 0.5 ? h("span", { class: "drift", title: `Clock runs ${driftText(c)} relative to event time; lane stretched to match` }, driftText(c)) : null,
       h("span", { class: "fn" }, c.device));
     inner.append(row("", lbl, track("", shift)));
     shift.parentElement.style.setProperty("--c", S.color[c.id]);
@@ -128,7 +131,7 @@ function build() {
 
   // matched sound events shared by 2+ clips: guide lines once synced
   const byLabel = {}, sounds = [];
-  S.placed.forEach((c) => c.sound_events.forEach((s) => (byLabel[s.label] ||= []).push({ c: c.id, g: c.offset + s.t })));
+  S.placed.forEach((c) => c.sound_events.forEach((s) => (byLabel[s.label] ||= []).push({ c: c.id, g: toGlobal(c, s.t) })));
   Object.entries(byLabel).forEach(([label, evs]) => {
     evs.sort((a, b) => a.g - b.g);
     let grp = [];
@@ -187,7 +190,7 @@ function atPlayhead() {
   const box = $("#at"), d = S.data;
   box.textContent = "";
   S.placed.forEach((c) => {
-    const lt = S.t - c.offset;
+    const lt = toLocal(c, S.t);
     let body, meta = "", tags = [];
     if (lt < 0 || lt > c.duration) { body = h("p", { class: "muted" }, "Not recording at this moment."); }
     else {

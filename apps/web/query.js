@@ -62,3 +62,8 @@ export function answer(data, question, limit = data.limit ?? 5, minScore = 0.6) 
     note: data.unplaced.length ? "unplaced clips are not ordered and not guessed" : "",
   };
 }
+
+// Clip clock: global = offset + (1 + drift) * local (mirrors event_rebuilder/clockfit.py)
+export const rate = (c) => 1 + (c.drift || 0);
+export const toGlobal = (c, t) => c.offset + rate(c) * t;
+export const toLocal = (c, g) => (g - c.offset) / rate(c);

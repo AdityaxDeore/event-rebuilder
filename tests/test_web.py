@@ -56,6 +56,24 @@ class WebJs(unittest.TestCase):
             r = subprocess.run([NODE, "--check", str(WEB / f)], capture_output=True, text=True)
             self.assertEqual(r.returncode, 0, r.stderr)
 
+    def test_js_clock_matches_python(self):
+        from event_rebuilder.clockfit import clock
+        script = ("import {toGlobal,toLocal,rate} from './query.js';"
+                  "const c={offset:3.5,drift:2.5e-4};"
+                  "console.log(JSON.stringify([toGlobal(c,100),toLocal(c,toGlobal(c,42)),rate({offset:0}),rate(c)]))")
+        r = subprocess.run([NODE, "--input-type=module", "-e", script], cwd=WEB, capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        g, back, r0, r1 = json.loads(r.stdout)
+        self.assertAlmostEqual(g, clock(3.5, 2.5e-4)(100), places=9)
+        self.assertAlmostEqual(back, 42, places=9)
+        self.assertEqual(r0, 1)
+        self.assertAlmostEqual(r1, 1.00025, places=9)
+
+    def test_app_renders_drift(self):
+        js = (WEB / "app.js").read_text()
+        for needle in ("scaleX(", "drift_ppm", 'class: "drift"', "toGlobal(c, s.t)"):
+            self.assertIn(needle, js)
+
     def test_js_query_matches_python_engine(self):
         script = ("import fs from 'node:fs';import {answer} from './query.js';"
                   "const d=JSON.parse(fs.readFileSync('timeline.json','utf8'));"
