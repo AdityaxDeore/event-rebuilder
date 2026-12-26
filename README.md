@@ -11,7 +11,7 @@ would emit). **No face recognition.**
     python3 -m event_rebuilder data/sample -q "what happened before the toast" --json
     python3 -m event_rebuilder data/sample --export-web apps/web/timeline.json   # refresh UI data
     python3 -m http.server 8791 -d apps/web                      # then open http://127.0.0.1:8791
-    python3 -m unittest discover -s tests -t .                   # 47 tests
+    python3 -m unittest discover -s tests -t .                   # 65 tests
 
 ## Web explorer (apps/web)
 Static, no build, no dependencies. Synced/as-recorded toggle animates each clip by
@@ -66,6 +66,28 @@ a saved file use the stored fitted times; the engine is not re-run.
 `clip_id, duration, [filename, device, recorded_at], sound_events[{t,label}],
 segments[{start,end,text,claims{}}]` — times are clip-local seconds. See
 `data/sample/` and `docs/PLAN.md`.
+
+## Audio fingerprint (`event_rebuilder/audio.py`, not wired into placement yet)
+`Fingerprinter` protocol (`fingerprint(path, clip) -> Fingerprint`); `WavFingerprinter` is the
+stdlib reference: PCM WAV (8/16/24/32-bit, any channels mixed to mono, <= 180 s) -> decimate
+toward 8 kHz -> 512-pt STFT -> spectral-flux onsets + Shazam-style peak-pair hashes.
+`match(a, b)` votes an offset `d` (`t_a = t_b + d`, same as `Link`), returning `AudioMatch`
+(votes, runner-up, onset agreement, +-precision) or `None` when weak/ambiguous.
+`to_sound_events` turns onsets into `onset:<band>` events for the label-based sync, which
+still refuses uniform/repeating ones. CLI: `python3 -m event_rebuilder.audio A.wav B.wav`.
+Honest limits:
+- Validated **only on synthetic tone bursts** (`tests/test_audio.py`), never on real phone audio.
+  Reverb, wind, AGC, codecs, music beds, speech-only clips, or one phone far from the source
+  are untested and will likely lose matches.
+- Precision is ~1.5 analysis hops (~0.05 s); no sub-frame refinement.
+- Constant offset only: clock drift inside a clip smears votes (the drift fit still needs
+  matched events). Needs ~2+ s of shared distinctive sound; ~0.5 s overlap is rejected.
+- Repeating/looped sounds give competing offsets and are refused, by design.
+- Onset detection is the weak signal: it dropped to 0 agreeing onsets under heavy noise while
+  the hash match still held. Treat `onset_support` as corroboration, not proof.
+- Decimation is a box average (aliasing); sample rates are not resampled to match exactly.
+- Pure-Python FFT: ~1 s per 10 s of audio. `votes`/`runner_up` thresholds are heuristic,
+  not calibrated probabilities. Video decode is not done: extract WAVs first.
 
 ## Limits
 One question form; keyword matching, not
