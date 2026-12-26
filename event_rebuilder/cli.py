@@ -3,6 +3,7 @@ import json
 import sys
 
 from .ingest import IngestError, load_dir
+from .export import write_web
 from .query import answer
 from .timeline import build_timeline, fmt
 
@@ -55,6 +56,7 @@ def main(argv=None):
     ap.add_argument("data_dir", help="directory of clip *.json files")
     ap.add_argument("-q", "--ask", help="e.g. 'what happened before the balloon pops'")
     ap.add_argument("--json", action="store_true", help="JSON output for --ask")
+    ap.add_argument("--export-web", metavar="FILE", help="write timeline JSON for apps/web")
     ap.add_argument("--limit", type=int, default=5)
     ap.add_argument("--min-matches", type=int, default=2)
     a = ap.parse_args(argv)
@@ -63,6 +65,10 @@ def main(argv=None):
     except IngestError as e:
         print(f"error: {e}", file=sys.stderr)
         return 2
+    if a.export_web:
+        write_web(load_dir(a.data_dir), a.export_web, min_matches=a.min_matches, limit=a.limit)
+        print(f"wrote {a.export_web}")
+        return 0
     if a.ask:
         r = answer(tl, a.ask, limit=a.limit)
         print(json.dumps(r, indent=2) if a.json else render_answer(r))

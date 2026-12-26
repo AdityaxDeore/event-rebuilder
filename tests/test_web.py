@@ -1,0 +1,83 @@
+import json
+import shutil
+import subprocess
+import unittest
+from pathlib import Path
+
+from event_rebuilder.export import export_web
+from event_rebuilder.ingest import load_dir
+from event_rebuilder.query import answer
+from event_rebuilder.timeline import build_timeline
+
+ROOT = Path(__file__).resolve().parent.parent
+WEB = ROOT / "apps" / "web"
+QUERIES = ["what happened before the balloon pops", "what happened before the toast?",
+           "what happened before the candles are blown out", "what happened before the dog steals cake",
+           "what happened before the fireworks", "who is Maya", "what happened before the",
+           "what happened before Guests arrive"]
+NODE = shutil.which("node")
+
+
+class WebExport(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.clips = load_dir(ROOT / "data" / "sample")
+        cls.data = export_web(cls.clips)
+
+    def test_shape(self):
+        d = self.data
+        self.assertEqual({c["id"] for c in d["clips"]}, {"A", "B", "C", "D", "E"})
+        self.assertEqual([u["clip"] for u in d["unplaced"]], ["D"])
+        self.assertTrue(d["unplaced"][0]["reason"])
+        self.assertEqual(len(d["conflicts"]), 1)
+        for v in d["conflicts"][0]["values"]:
+            for i in v["entries"]:
+                self.assertTrue(d["entries"][i]["cite"])
+        self.assertTrue(all(c["offset"] is None for c in d["clips"] if not c["placed"]))
+        self.assertTrue(d["suggested"])
+
+    def test_checked_in_json_is_current(self):
+        on_disk = json.loads((WEB / "timeline.json").read_text())
+        self.assertEqual(on_disk, json.loads(json.dumps(self.data)),
+                         "regenerate: python3 -m event_rebuilder data/sample --export-web apps/web/timeline.json")
+
+    def test_static_files_wired(self):
+        html = (WEB / "index.html").read_text()
+        for ref in ("styles.css", "app.js"):
+            self.assertIn(ref, html)
+            self.assertTrue((WEB / ref).exists())
+        self.assertIn("prefers-reduced-motion", (WEB / "styles.css").read_text())
+
+
+@unittest.skipUnless(NODE, "node not installed")
+class WebJs(unittest.TestCase):
+    def test_syntax(self):
+        for f in ("app.js", "query.js"):
+            r = subprocess.run([NODE, "--check", str(WEB / f)], capture_output=True, text=True)
+            self.assertEqual(r.returncode, 0, r.stderr)
+
+    def test_js_query_matches_python_engine(self):
+        script = ("import fs from 'node:fs';import {answer} from './query.js';"
+                  "const d=JSON.parse(fs.readFileSync('timeline.json','utf8'));"
+                  "console.log(JSON.stringify(JSON.parse(process.argv[1]).map(q=>answer(d,q))))")
+        r = subprocess.run([NODE, "--input-type=module", "-e", script, json.dumps(QUERIES)],
+                           cwd=WEB, capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        js = json.loads(r.stdout)
+        tl = build_timeline(load_dir(ROOT / "data" / "sample"))
+        for q, j in zip(QUERIES, js):
+            p = answer(tl, q)
+            self.assertEqual(j["ok"], p["ok"], q)
+            if not p["ok"]:
+                self.assertEqual(j["error"], p["error"], q)
+                self.assertEqual(j.get("unplaced_mentions"), p.get("unplaced_mentions"), q)
+                continue
+            for k in ("anchor",):
+                self.assertEqual(j[k]["label"], p[k]["label"], q)
+            for k in ("before", "same_moment"):
+                self.assertEqual([c["label"] for c in j[k]], [c["label"] for c in p[k]], q)
+            self.assertEqual(j["unplaced_mentions"], p["unplaced_mentions"], q)
+
+
+if __name__ == "__main__":
+    unittest.main()

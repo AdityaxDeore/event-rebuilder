@@ -9,7 +9,16 @@ would emit). **No face recognition.**
     python3 -m event_rebuilder data/sample                       # timeline + conflicts + unplaced
     python3 -m event_rebuilder data/sample -q "what happened before the balloon pops"
     python3 -m event_rebuilder data/sample -q "what happened before the toast" --json
-    python3 -m unittest discover -s tests -t .                   # 17 tests
+    python3 -m event_rebuilder data/sample --export-web apps/web/timeline.json   # refresh UI data
+    python3 -m http.server 8791 -d apps/web                      # then open http://127.0.0.1:8791
+    python3 -m unittest discover -s tests -t .                   # 22 tests
+
+## Web explorer (apps/web)
+Static, no build, no dependencies. Synced/as-recorded toggle animates each clip by
+its measured offset; drag or arrow-key the playhead; flags mark conflicts with both
+citations; unplaced clips sit in a tray with the reason; the query box answers
+`what happened before X` with `clip @ time` citations (`?q=...&mode=raw` is shareable).
+`query.js` ports the Python matcher; `tests/test_web.py` checks parity via node.
 
 ## How it works
 - **Sync**: matching sound events (same label) between two clips vote for a time
