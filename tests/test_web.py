@@ -52,7 +52,7 @@ class WebExport(unittest.TestCase):
 @unittest.skipUnless(NODE, "node not installed")
 class WebJs(unittest.TestCase):
     def test_syntax(self):
-        for f in ("app.js", "query.js"):
+        for f in ("app.js", "query.js", "api.js"):
             r = subprocess.run([NODE, "--check", str(WEB / f)], capture_output=True, text=True)
             self.assertEqual(r.returncode, 0, r.stderr)
 
@@ -95,6 +95,59 @@ class WebJs(unittest.TestCase):
             for k in ("before", "same_moment"):
                 self.assertEqual([c["label"] for c in j[k]], [c["label"] for c in p[k]], q)
             self.assertEqual(j["unplaced_mentions"], p["unplaced_mentions"], q)
+
+    def _node(self, script):
+        r = subprocess.run([NODE, "--input-type=module", "-e", script], cwd=WEB, capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        return json.loads(r.stdout)
+
+    def test_api_base_parsing(self):
+        out = self._node("import {apiBase} from './api.js';console.log(JSON.stringify(["
+                         "apiBase(''),apiBase('?api=http://127.0.0.1:8792/'),apiBase('?api=javascript:alert(1)'),apiBase('?api=nope')]))")
+        self.assertEqual(out, [None, "http://127.0.0.1:8792", None, None])
+
+    def test_api_mode_and_honest_fallback(self):
+        script = (
+            "import {loadTimeline,queryApi} from './api.js';"
+            "const ok=(b)=>async()=>({ok:true,json:async()=>b});"
+            "const down=async()=>{throw new Error('refused')};"
+            "const st=async(u)=>u.endsWith('timeline.json')?{ok:true,json:async()=>({s:1})}:{ok:false,status:500};"
+            "const a=await loadTimeline('http://x',ok({api:1}));"
+            "const b=await loadTimeline('http://x',async(u)=>u.startsWith('http://x')?{ok:false,status:503}:{ok:true,json:async()=>({s:1})});"
+            "const c=await loadTimeline(null,st);"
+            "const q1=await queryApi('http://x','q',ok({ok:true}));"
+            "const q2=await queryApi('http://x','q',down);"
+            "const q3=await queryApi('http://x','q',ok({junk:1}));"
+            "console.log(JSON.stringify([a,b,c,q1,q2,q3]))")
+        a, b, c, q1, q2, q3 = self._node(script)
+        self.assertEqual((a["source"], a["note"]), ("api", None))
+        self.assertEqual(b["source"], "static")
+        self.assertIn("unreachable", b["note"])
+        self.assertIn("not live engine data", b["note"])
+        self.assertEqual((c["source"], c["note"]), ("static", None))
+        self.assertEqual((q1, q2, q3), ({"ok": True}, None, None))
+
+    def test_api_wired_into_page(self):
+        self.assertIn('id="api-note"', (WEB / "index.html").read_text())
+        self.assertIn("queryApi", (WEB / "app.js").read_text())
+
+    def test_js_api_against_real_server(self):
+        import threading
+        from event_rebuilder.server import make_server
+        import tempfile, os
+        with tempfile.TemporaryDirectory() as d:
+            srv = make_server(os.path.join(d, "t.json"), port=0, doc=export_web(load_dir(ROOT / "data" / "sample")))
+            threading.Thread(target=srv.serve_forever, daemon=True).start()
+            try:
+                base = f"http://127.0.0.1:{srv.server_address[1]}"
+                out = self._node("import {loadTimeline,queryApi} from './api.js';"
+                                 f"const t=await loadTimeline('{base}',fetch);"
+                                 f"const r=await queryApi('{base}','what happened before the balloon pops',fetch);"
+                                 "console.log(JSON.stringify([t.source,t.note,r.ok,r.anchor.label]))")
+            finally:
+                srv.shutdown(); srv.server_close()
+        self.assertEqual(out[:3], ["api", None, True])
+        self.assertEqual(out[3], answer(build_timeline(load_dir(ROOT / "data" / "sample")), "what happened before the balloon pops")["anchor"]["label"])
 
 
 if __name__ == "__main__":

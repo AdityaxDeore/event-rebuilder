@@ -1,3 +1,4 @@
+import { apiBase, loadTimeline, queryApi } from "./api.js";
 import { answer, fmt, rate, toGlobal, toLocal } from "./query.js";
 
 const $ = (s) => document.querySelector(s);
@@ -24,10 +25,12 @@ const S = { data: null, px: 6, fit: true, mode: "sync", t: 0, t0: 0, t1: 1, cite
 
 async function boot() {
   let data;
+  S.api = apiBase(location.search);
   try {
-    const r = await fetch("timeline.json");
-    if (!r.ok) throw new Error(r.status);
-    data = await r.json();
+    const t = await loadTimeline(S.api, fetch);
+    data = t.data;
+    if (t.source === "static") S.api = null;   // answers must come from the same source as the timeline
+    banner(t.note);
   } catch (e) {
     $("#summary").textContent = "Could not load timeline.json. Serve this folder over HTTP: python3 -m http.server -d apps/web";
     return;
@@ -48,6 +51,13 @@ async function boot() {
   const sp = new URLSearchParams(location.search);   // shareable state: ?q=...&mode=raw
   if (sp.get("mode") === "raw") setMode("raw");
   if (sp.get("q")) { $("#q").value = sp.get("q"); ask(sp.get("q")); }
+}
+
+function banner(msg) {
+  const b = $("#api-note");
+  if (!b) return;
+  b.hidden = !msg;
+  b.textContent = msg || "";
 }
 
 function summary() {
@@ -278,8 +288,18 @@ function wire() {
 function citeBtn(c) {
   return h("button", { type: "button", class: "cite", title: "Jump to this moment", onclick: () => jump(c.global_time, c.index) }, `${c.clip} @ ${fmt(c.clip_time)}`);
 }
-function ask(q) {
-  const r = answer(S.data, q), box = $("#answer");
+let askSeq = 0;
+async function ask(q) {
+  const seq = ++askSeq;
+  let r = null;
+  if (S.api) {
+    r = await queryApi(S.api, q, fetch);
+    if (seq !== askSeq) return;   // a newer question superseded this one
+    if (r) banner(null);
+    else banner(`API at ${S.api} did not answer. This answer was computed in the browser from the loaded timeline.`);
+  }
+  if (!r) r = answer(S.data, q);
+  const box = $("#answer");
   box.textContent = "";
   S.cited = new Set(); S.anchor = -1;
   if (!r.ok) {
