@@ -11,7 +11,7 @@ would emit). **No face recognition.**
     python3 -m event_rebuilder data/sample -q "what happened before the toast" --json
     python3 -m event_rebuilder data/sample --export-web apps/web/timeline.json   # refresh UI data
     python3 -m http.server 8791 -d apps/web                      # then open http://127.0.0.1:8791
-    python3 -m unittest discover -s tests -t .                   # 31 tests
+    python3 -m unittest discover -s tests -t .                   # 47 tests
 
 ## Web explorer (apps/web)
 Static, no build, no dependencies. Synced/as-recorded toggle animates each clip by
@@ -19,6 +19,24 @@ its measured offset; drag or arrow-key the playhead; flags mark conflicts with b
 citations; unplaced clips sit in a tray with the reason; the query box answers
 `what happened before X` with `clip @ time` citations (`?q=...&mode=raw` is shareable).
 `query.js` ports the Python matcher; `tests/test_web.py` checks parity via node.
+
+## HTTP API (stdlib, loopback by default)
+`--serve FILE` loads the saved timeline at FILE (or, given a `data_dir`, rebuilds and
+overwrites it first). `--host/--port` to change the bind (default 127.0.0.1:8792).
+No auth: don't bind a public interface.
+
+| Method / path | Does |
+|---|---|
+| `GET /health` | `{status, loaded, entries, clips}` |
+| `GET /timeline` | the stored document |
+| `PUT /timeline` | validate + persist atomically + replace (`Content-Type: application/json`, <= 8 MB) |
+| `GET /query?q=...&limit=5` | same JSON as `-q --json`; `ok:false` is still HTTP 200 |
+
+Errors: 400 bad JSON/params, 404 nothing loaded/unknown path, 405 other methods, 413 too
+big, 415 wrong content type, 422 schema invalid (old data is kept). Only GETs send
+`Access-Control-Allow-Origin: *`; writes are same-origin/non-browser only. The saved file
+is the web export plus `schema_version: 1`, so `apps/web` can read it directly. Queries on
+a saved file use the stored fitted times; the engine is not re-run.
 
 ## How it works
 - **Sync**: matching sound events (same label) between two clips vote for a time
@@ -50,5 +68,5 @@ segments[{start,end,text,claims{}}]` — times are clip-local seconds. See
 `data/sample/` and `docs/PLAN.md`.
 
 ## Limits
-Constant offset only (no clock drift); one question form; keyword matching, not
+One question form; keyword matching, not
 semantic; sound labels are assumed to come from an upstream fingerprinter.
