@@ -1,4 +1,5 @@
 import { apiBase, loadTimeline, queryApi } from "./api.js";
+import { initFx } from "./fx.js";
 import { answer, fmt, rate, toGlobal, toLocal } from "./query.js";
 
 const $ = (s) => document.querySelector(s);
@@ -48,6 +49,8 @@ async function boot() {
   summary(); suggestions(); tray(); conflicts(); links();
   fitZoom(); build(); setT(S.t, true);
   wire();
+  $("#stack").hidden = false;
+  initFx(S, { scrollToClip });
   const sp = new URLSearchParams(location.search);   // shareable state: ?q=...&mode=raw
   if (sp.get("mode") === "raw") setMode("raw");
   if (sp.get("q")) { $("#q").value = sp.get("q"); ask(sp.get("q")); }
@@ -226,6 +229,12 @@ function jump(t, entryIdx = -1) {
   applyMarks();
 }
 
+function scrollToClip(id) {
+  const r = document.querySelector(`.shift[data-clip="${id}"]`)?.closest(".row");
+  if (!r) return;
+  r.scrollIntoView({ block: "center", behavior: reduce.matches ? "auto" : "smooth" });
+  r.classList.remove("pulse"); void r.offsetWidth; r.classList.add("pulse");
+}
 function pickConflict(ci, t) { S.cf = ci; jump(t); document.querySelector(`.cf[data-cf="${ci}"]`)?.scrollIntoView({ block: "nearest", behavior: reduce.matches ? "auto" : "smooth" }); }
 
 function setMode(m) {

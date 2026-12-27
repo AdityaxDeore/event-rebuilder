@@ -15,6 +15,7 @@
 <body>
 <a class="skip" href="#timeline">Skip to timeline</a>
 <header class="top">
+  <div class="progress" id="progress" aria-hidden="true"></div>
   <div class="wrap top-row">
     <span class="brand"><span class="brand-mark" aria-hidden="true"></span>Event Rebuilder</span>
     <span class="top-note">Sample party · built from clip sound events, not guesses</span>
@@ -36,6 +37,10 @@
       <div class="chips" id="chips" aria-label="Example questions"></div>
     </form>
     <div class="answer" id="answer" aria-live="polite" tabindex="-1"></div>
+    <div class="stack" id="stack" role="slider" tabindex="0" aria-label="Clip alignment: drag, use arrow keys, or scroll to line the clips up" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden>
+      <div class="stack-read" aria-hidden="true">as recorded</div>
+      <div class="stack-scene"><div class="stack-fig"></div></div>
+    </div>
   </section>
 
   <section class="tl" id="timeline" aria-labelledby="tlh">

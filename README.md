@@ -15,6 +15,7 @@ Python 3.10+; Node only for the optional web-parity test. Nothing to install.
     python3 -m http.server 8791 -d apps/web                      # then open http://127.0.0.1:8791
     python3 -m event_rebuilder data/sample --save /tmp/tl.json   # persist the timeline
     python3 -m event_rebuilder --serve /tmp/tl.json              # HTTP API on 127.0.0.1:8792
+    python3 -m event_rebuilder data/sample --save /tmp/tl.db     # same, into SQLite (any .db/.sqlite path)
     python3 -m event_rebuilder --load /tmp/tl.json -q "what happened before the toast"
 
 Demo (sample data): clips A, B, C, E chain into one timeline (B +90 s, C +20 s, E +140 s);
@@ -36,11 +37,11 @@ synthetic WAVs). Skip them while iterating on non-audio code; run everything bef
 
 `ingest` loads clips, `sync` votes offsets, `audio` (optional) fingerprints WAVs, `clockfit`
 solves per-clip offset/drift, `timeline` merges segments and finds conflicts, `query` answers,
-`store` saves/validates the document, `server` serves it, `export` writes the web JSON.
-Design notes: `docs/PLAN.md`.
+`store` saves/validates the document (JSON file, or SQLite via `sqlstore`: WAL, FKs, busy timeout, versioned schema, last 20 saves kept), `server` serves it, `export` writes the web JSON.
+Design notes: `docs/PLAN.md`; audit and next steps: `docs/IMPROVEMENT_PLAN.md`.
 
 ## Web explorer (apps/web)
-Static, no build, no dependencies. Synced/as-recorded toggle animates each clip by
+Static, no build, no dependencies. The hero figure lines the clips up as you scroll or drag it (`?align=0..1`; static and flat under reduced motion). Synced/as-recorded toggle animates each clip by
 its measured offset; drag or arrow-key the playhead; flags mark conflicts with both
 citations; unplaced clips sit in a tray with the reason; the query box answers
 `what happened before X` with `clip @ time` citations (`?q=...&mode=raw` is shareable).

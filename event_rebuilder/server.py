@@ -69,7 +69,8 @@ class Handler(BaseHTTPRequestHandler):
         if u.path == "/health":
             return self._send(200, {"status": "ok", "loaded": doc is not None,
                                     "entries": len(doc["entries"]) if doc else 0,
-                                    "clips": len(doc["clips"]) if doc else 0})
+                                    "clips": len(doc["clips"]) if doc else 0,
+                                    "store": store.backend(self.server.state.path)})
         if u.path in ("/timeline", "/query") and doc is None:
             return self._err(404, "no timeline loaded; PUT /timeline first")
         if u.path == "/timeline":

@@ -1,9 +1,11 @@
 """Save/load the exported timeline document (the same JSON the web UI reads)."""
 import json
 import os
+import sqlite3
 import tempfile
 from types import SimpleNamespace
 
+from . import sqlstore
 from .timeline import Entry
 
 SCHEMA_VERSION = 1
@@ -41,7 +43,7 @@ def validate(doc):
     return doc
 
 
-def save(doc, path):
+def _save_json(doc, path):
     """Validate and write atomically (temp file + rename) so readers never see a partial file."""
     validate(doc)
     out = dict(doc, schema_version=SCHEMA_VERSION)
@@ -59,7 +61,7 @@ def save(doc, path):
     return out
 
 
-def load(path):
+def _load_json(path):
     try:
         with open(path) as f:
             doc = json.load(f)
@@ -68,6 +70,35 @@ def load(path):
     except json.JSONDecodeError as e:
         raise StoreError(f"{path}: invalid JSON ({e})") from None
     return validate(doc)
+
+
+def save(doc, path):
+    """Validate and persist: SQLite for .db/.sqlite/.sqlite3 paths, atomic JSON file otherwise."""
+    if not sqlstore.is_sqlite_path(path):
+        return _save_json(doc, path)
+    validate(doc)
+    out = dict(doc, schema_version=SCHEMA_VERSION)
+    try:
+        sqlstore.save(out, path, SCHEMA_VERSION)
+    except sqlite3.Error as e:
+        raise StoreError(f"{path}: database error ({e})") from None
+    return out
+
+
+def load(path):
+    if not sqlstore.is_sqlite_path(path):
+        return _load_json(path)
+    if not os.path.exists(path):
+        raise StoreError(f"no such file: {path}")
+    try:
+        doc, _ = sqlstore.load(path)
+    except (LookupError, ValueError, sqlite3.Error) as e:
+        raise StoreError(f"{path}: {e}") from None
+    return validate(doc)
+
+
+def backend(path):
+    return "sqlite" if sqlstore.is_sqlite_path(path) else "json"
 
 
 def view(doc):
